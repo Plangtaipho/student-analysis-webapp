@@ -530,6 +530,7 @@ html { scroll-behavior: smooth; }
   table.list.terms tr, table.list.people tr { grid-template-columns: 1fr auto; }
   table.list.terms td:nth-child(3) { grid-column: 1 / -1; }
   table.list.people td.who { grid-column: 1 / -1; font-weight: 600; }
+  table.list.people tr.rooms-row { display: block; }
 }
 
 /* Sign-up page --------------------------------------------------------------------- */
@@ -606,3 +607,7 @@ html { scroll-behavior: smooth; }
 .sig-dots { position: relative; letter-spacing: .02em; color: #555; white-space: nowrap; }
 .sig-dots img { position: absolute; left: 50%; bottom: .45rem; transform: translateX(-50%); height: 3.4rem; max-width: 13rem; object-fit: contain; }
 .sig-thumb { display: inline-block; vertical-align: middle; height: 1.8rem; max-width: 7rem; object-fit: contain; margin-left: .4rem; background: #fff; border-radius: 4px; }
+
+/* Admin: a teacher's classrooms, opened under their row. */
+table.list tr.rooms-row td { background: var(--paper); padding: .8rem 1rem; }
+form.room-fix + form.room-fix { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }

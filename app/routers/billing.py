@@ -30,6 +30,7 @@ from app.models import (
     Classroom,
     PaymentSlip,
     Role,
+    Submission,
     Subscription,
     SubscriptionStatus,
     User,
@@ -37,7 +38,7 @@ from app.models import (
 )
 from app.services import promptpay
 from app.services.billing import STATUS_TEXT, term_subscription
-from app.schemas import AdminNameIn
+from app.schemas import AdminClassroomIn, AdminNameIn
 from app.services.retention import purge_on
 
 router = APIRouter(prefix="/api/billing", tags=["billing"], dependencies=[Depends(verify_csrf)])
@@ -259,6 +260,55 @@ def admin_fix_teacher_name(
     t.full_name, t.school_name = body.full_name, body.school_name
     db.commit()
     return {"id": t.id, "full_name": t.full_name, "school_name": t.school_name}
+
+
+def _admin_room_out(room: Classroom, submitted: int = 0) -> dict:
+    return {
+        "id": room.id,
+        "subject_name": room.subject_name,
+        "subject_code": room.subject_code,
+        "grade_label": room.grade_label,
+        "academic_year": room.academic_year,
+        "semester": room.semester,
+        "mixed_classes": room.mixed_classes,
+        "submitted": submitted,
+    }
+
+
+@admin_router.get("/teachers/{teacher_id}/classrooms")
+def admin_teacher_classrooms(teacher_id: int, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """A teacher's classrooms, newest term first, so the admin can fix one on request."""
+    t = db.get(User, teacher_id)
+    if t is None or t.role != Role.teacher:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "ไม่พบครูคนนี้")
+    counts = dict(
+        db.execute(
+            select(Submission.classroom_id, func.count())
+            .join(Classroom, Classroom.id == Submission.classroom_id)
+            .where(Classroom.teacher_id == t.id)
+            .group_by(Submission.classroom_id)
+        ).all()
+    )
+    rooms = db.scalars(
+        select(Classroom)
+        .where(Classroom.teacher_id == t.id)
+        .order_by(Classroom.academic_year.desc(), Classroom.semester.desc(), Classroom.created_at.desc())
+    ).all()
+    return [_admin_room_out(r, counts.get(r.id, 0)) for r in rooms]
+
+
+@admin_router.put("/classrooms/{classroom_id}")
+def admin_fix_classroom(
+    classroom_id: int, body: AdminClassroomIn, _: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    """Correct subject name, รหัสวิชา or ชั้น of a teacher's classroom. Answers and assessments stay;
+    the next PDF the teacher downloads prints the new details."""
+    room = db.get(Classroom, classroom_id)
+    if room is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "ไม่พบห้องนี้")
+    room.subject_name, room.subject_code, room.grade_label = body.subject_name, body.subject_code, body.grade_label
+    db.commit()
+    return _admin_room_out(room)
 
 
 @admin_router.get("/teachers")

@@ -144,3 +144,42 @@ def test_trial_room_takes_five_students_until_paid(teacher, student):
     assert upload(teacher, trial).json()["status"] == "approved"
     assert teacher.get(f"/api/classrooms/{trial['id']}").json()["student_limit"] is None
     assert student.post(url, json=student_payload(6)).status_code == 201
+
+
+def test_admin_fixes_subject_code(teacher, student, monkeypatch):
+    """Feedback 2026-12-01: the admin corrects a teacher's รหัสวิชา; answers stay, the next PDF prints it."""
+    from tests.conftest import student_payload, token_of
+    from tests.test_evaluations import all_scores, ev_url
+    from app.routers import reports
+    from app.services import pdf
+
+    room = teacher.make_room(subject_code="ค23101")
+    assert student.post(f"/api/f/{token_of(room)}/submissions", json=student_payload(no=1)).status_code == 201
+    sid = teacher.get(f"/api/classrooms/{room['id']}/submissions").json()[0]["id"]
+    teacher.put(ev_url(room, sid), {"scores": all_scores("good")})
+    admin = make_admin()
+
+    # Teachers cannot use the admin API.
+    assert teacher.get(f"/api/admin/teachers/{teacher.user['id']}/classrooms").status_code == 403
+    assert teacher.put(f"/api/admin/classrooms/{room['id']}", {"subject_name": "x", "grade_label": "y"}).status_code == 403
+
+    rooms = admin.get(f"/api/admin/teachers/{teacher.user['id']}/classrooms").json()
+    assert [(r["id"], r["subject_code"], r["submitted"]) for r in rooms] == [(room["id"], "ค23101", 1)]
+    body = {"subject_name": " คณิตศาสตร์ 2 ", "subject_code": "ค23102", "grade_label": "มัธยมศึกษาปีที่ 3/1"}
+    r = admin.put(f"/api/admin/classrooms/{room['id']}", body)
+    assert r.status_code == 200 and r.json()["subject_code"] == "ค23102" and r.json()["subject_name"] == "คณิตศาสตร์ 2"
+    assert admin.put("/api/admin/classrooms/999999", body).status_code == 404
+    assert admin.put(f"/api/admin/classrooms/{room['id']}", body | {"subject_name": ""}).status_code == 422
+
+    got = teacher.get(f"/api/classrooms/{room['id']}").json()
+    assert got["subject_code"] == "ค23102" and got["submitted_count"] == 1 and got["evaluated_count"] == 1
+
+    captured = {}
+
+    def fake_render(template, **ctx):
+        captured["html"] = pdf._env.get_template(template).render(font_dir="", **ctx)
+        return b"%PDF-fake"
+
+    monkeypatch.setattr(reports, "render_pdf", fake_render)
+    r = teacher.get(f"/api/classrooms/{room['id']}/pdf/full", params={"doc_no": "1/2569", "date": "1 ธันวาคม 2569"})
+    assert r.status_code == 200 and "ค๒๓๑๐๒" in captured["html"] and "ค๒๓๑๐๑" not in captured["html"]
