@@ -41,11 +41,62 @@
       <tr><td class="who">${API.esc(t.full_name)}<span class="when">${API.esc(t.email)}</span></td>
       <td>${API.esc(t.school_name)}</td><td>${t.rooms}</td><td>${t.paid_terms}</td>
       <td class="small">${API.thaiDateTime(t.created_at)}</td>
-      <td><button class="btn btn-sm" type="button" data-fix-name="${t.id}" data-name="${API.esc(t.full_name)}" data-school="${API.esc(t.school_name)}">แก้ชื่อ</button></td></tr>`).join("");
+      <td><div class="row">
+        <button class="btn btn-sm" type="button" data-fix-name="${t.id}" data-name="${API.esc(t.full_name)}" data-school="${API.esc(t.school_name)}">แก้ชื่อ</button>
+        ${t.rooms ? `<button class="btn btn-sm" type="button" data-rooms="${t.id}" aria-expanded="false">ห้อง/รหัสวิชา</button>` : ""}
+      </div></td></tr>`).join("");
   }
+
+  // A teacher's classrooms: the admin corrects subject name, รหัสวิชา or ชั้น on request.
+  function roomForm(r) {
+    return `
+      <form class="room-fix" data-room="${r.id}">
+        <div class="muted small">ภาคเรียนที่ ${r.semester}/${r.academic_year} · ส่งแล้ว ${r.submitted} คน${r.mixed_classes ? " · ห้องคละ" : ""}</div>
+        <div class="fields mt-2">
+          <div class="field half"><label>ชื่อวิชา</label><input name="subject_name" required maxlength="120" value="${API.esc(r.subject_name)}"></div>
+          <div class="field third"><label>รหัสวิชา</label><input name="subject_code" maxlength="20" value="${API.esc(r.subject_code)}"></div>
+          <div class="field third span-3"><label>ชั้น</label><input name="grade_label" required maxlength="40" value="${API.esc(r.grade_label)}"></div>
+        </div>
+        <button class="btn btn-sm btn-primary mt-2" type="submit">บันทึก</button>
+      </form>`;
+  }
+
+  async function toggleRooms(btn) {
+    const tr = btn.closest("tr");
+    const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains("rooms-row");
+    if (open) {
+      tr.nextElementSibling.remove();
+      btn.setAttribute("aria-expanded", "false");
+      return;
+    }
+    try {
+      const rooms = await API.get(`/api/admin/teachers/${btn.dataset.rooms}/classrooms`);
+      tr.insertAdjacentHTML("afterend", `<tr class="rooms-row"><td colspan="6">${rooms.map(roomForm).join("") || '<p class="muted small">ไม่มีห้อง</p>'}</td></tr>`);
+      btn.setAttribute("aria-expanded", "true");
+    } catch (e) { API.toast(e.message); }
+  }
+
+  $("teachers-body").addEventListener("submit", async (ev) => {
+    const form = ev.target.closest("form.room-fix");
+    if (!form) return;
+    ev.preventDefault();
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      await API.put(`/api/admin/classrooms/${form.dataset.room}`, {
+        subject_name: form.subject_name.value,
+        subject_code: form.subject_code.value,
+        grade_label: form.grade_label.value,
+      });
+      API.toast("แก้ข้อมูลวิชาแล้ว ครูออก PDF ใหม่จะได้ข้อมูลที่แก้");
+    } catch (e) { API.toast(e.message); }
+    btn.disabled = false;
+  });
 
   // Teachers' names lock once they pay; the admin fixes typos on request.
   $("teachers-body").addEventListener("click", async (ev) => {
+    const roomsBtn = ev.target.closest("button[data-rooms]");
+    if (roomsBtn) { await toggleRooms(roomsBtn); return; }
     const btn = ev.target.closest("button[data-fix-name]");
     if (!btn) return;
     const full_name = prompt("ชื่อ-สกุล (มีคำนำหน้า)", btn.dataset.name);

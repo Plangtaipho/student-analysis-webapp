@@ -154,6 +154,19 @@ class AdminNameIn(BaseModel):
         return _clean(v)
 
 
+class AdminClassroomIn(BaseModel):
+    """The admin corrects a classroom's subject details for a teacher who asked (e.g. a wrong รหัสวิชา)."""
+
+    subject_name: str = Field(min_length=1, max_length=120)
+    subject_code: str = Field(default="", max_length=20)
+    grade_label: str = Field(min_length=1, max_length=40)
+
+    @field_validator("subject_name", "subject_code", "grade_label")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        return _clean(v)
+
+
 class ProfileIn(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     position: Position
