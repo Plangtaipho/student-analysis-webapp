@@ -8,7 +8,7 @@
   <link rel="icon" href="/static/img/kruflow-mark.svg" type="image/svg+xml">
   <link rel="icon" href="/static/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/app.css?v={{ asset_v }}">
 </head>
 <body class="student-body">
 <header class="form-hero">
@@ -127,8 +127,8 @@
   {% endif %}
 </main>
 <p class="powered"><img src="/static/img/kruflow-mark.svg" alt="" width="20" height="17"> ระบบโดย KruFlow</p>
-<script src="/static/js/api.js"></script>
-<script src="/static/js/name_prefix.js"></script>
-<script src="/static/js/student_form.js"></script>
+<script src="/static/js/api.js?v={{ asset_v }}"></script>
+<script src="/static/js/name_prefix.js?v={{ asset_v }}"></script>
+<script src="/static/js/student_form.js?v={{ asset_v }}"></script>
 </body>
 </html>

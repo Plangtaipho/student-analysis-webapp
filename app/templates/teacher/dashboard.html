@@ -45,4 +45,4 @@
 <div id="rooms-empty" class="empty-state hidden">ยังไม่มีห้องเรียน กรอกข้อมูลด้านบนเพื่อสร้างห้องแรก ห้องแรกทดลองใช้ฟรีกับนักเรียน 5 คน</div>
 <div id="rooms" class="rooms"></div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/dashboard.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/dashboard.js?v={{ asset_v }}"></script>{% endblock %}

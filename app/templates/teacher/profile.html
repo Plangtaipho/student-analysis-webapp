@@ -45,4 +45,4 @@
   <button class="btn mt-4" type="submit">เปลี่ยนรหัสผ่าน</button>
 </form>
 {% endblock %}
-{% block scripts %}<script src="/static/js/name_prefix.js"></script><script src="/static/js/edu_areas.js"></script><script src="/static/js/profile.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/name_prefix.js?v={{ asset_v }}"></script><script src="/static/js/edu_areas.js?v={{ asset_v }}"></script><script src="/static/js/profile.js?v={{ asset_v }}"></script>{% endblock %}

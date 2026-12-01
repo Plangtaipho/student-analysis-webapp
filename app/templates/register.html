@@ -68,4 +68,4 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/name_prefix.js"></script><script src="/static/js/edu_areas.js"></script><script src="/static/js/auth.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/name_prefix.js?v={{ asset_v }}"></script><script src="/static/js/edu_areas.js?v={{ asset_v }}"></script><script src="/static/js/auth.js?v={{ asset_v }}"></script>{% endblock %}

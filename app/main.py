@@ -105,6 +105,10 @@ async def security_headers(request: Request, call_next):
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     if request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
+    else:
+        # Pages, scripts and styles: the browser keeps its copy but asks every time whether it
+        # changed (a cheap 304), so phones never run an old script after a deploy.
+        response.headers.setdefault("Cache-Control", "no-cache")
     return response
 
 

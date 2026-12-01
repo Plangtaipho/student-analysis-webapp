@@ -1,4 +1,5 @@
 """Server-rendered HTML pages. Data is loaded by the page's JavaScript from the JSON API."""
+import hashlib
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -21,6 +22,20 @@ from app.services.form_definition import (
 
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
 templates.env.globals.update(WORK_GROUPS=WORK_GROUPS, LEARNING_AREAS=LEARNING_AREAS, POSITIONS=POSITIONS)
+
+
+def _asset_version() -> str:
+    """Changes whenever a file under app/static changes, so ?v= in script and style links
+    makes browsers fetch the new files right after a deploy."""
+    static = Path(__file__).resolve().parent.parent / "static"
+    h = hashlib.sha1()
+    for f in sorted(static.rglob("*")):
+        if f.is_file() and f.suffix in (".js", ".css"):
+            h.update(f.read_bytes())
+    return h.hexdigest()[:10]
+
+
+templates.env.globals["asset_v"] = _asset_version()
 
 
 def _prices() -> dict:
