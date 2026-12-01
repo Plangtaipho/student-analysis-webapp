@@ -183,3 +183,11 @@ def test_admin_fixes_subject_code(teacher, student, monkeypatch):
     monkeypatch.setattr(reports, "render_pdf", fake_render)
     r = teacher.get(f"/api/classrooms/{room['id']}/pdf/full", params={"doc_no": "1/2569", "date": "1 ธันวาคม 2569"})
     assert r.status_code == 200 and "ค๒๓๑๐๒" in captured["html"] and "ค๒๓๑๐๑" not in captured["html"]
+
+
+def test_scripts_are_versioned_and_revalidated(student):
+    """Feedback 2026-12-01: a phone kept an old admin.js after a deploy."""
+    r = student.get("/login")
+    assert r.headers["cache-control"] == "no-cache"
+    assert "/static/js/api.js?v=" in r.text and "/static/css/app.css?v=" in r.text
+    assert student.get("/static/js/admin.js").headers["cache-control"] == "no-cache"
